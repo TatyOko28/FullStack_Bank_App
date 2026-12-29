@@ -119,4 +119,4 @@ Voir [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
 ## Limites
 
 Projet pédagogique, pas une banque agréée. Restent simulés ou absents : réseaux de paiement (SEPA, SWIFT, Visa),
-contrôle réel des pièces d'identité, change entre devises, double authentification et réinitialisation du mot de passe.
+contrôle réel des pièces d'identité, change entre devises, double authentification et réinitialisation du mot de passe
