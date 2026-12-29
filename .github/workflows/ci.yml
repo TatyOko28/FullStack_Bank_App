@@ -26,7 +26,7 @@ jobs:
         with: { name: rapports-tests, path: "target/*-reports/" }
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: test
     steps:
       - uses: actions/checkout@v7
