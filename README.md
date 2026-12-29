@@ -1,107 +1,264 @@
 # Digital Bank
 
-Banque en ligne : comptes, virements, prêts, cartes, détection de fraude et notifications en temps réel.
-Java 21, Spring Boot 4.1, PostgreSQL, Redis.
+[![CI/CD](https://github.com/TatyOko28/FullStack_Bank_App/actions/workflows/ci.yml/badge.svg)](https://github.com/TatyOko28/FullStack_Bank_App/actions/workflows/ci.yml)
 
-## Démarrer avec IntelliJ IDEA Community
+A digital banking platform: accounts, transfers, loans, cards, fraud detection and real-time notifications, with a
+customer dashboard and an administration dashboard.
 
-Prérequis : JDK 21 et **Docker Desktop démarré**.
+**Stack:** Java 21 · Spring Boot 4.1 · Spring Security (OAuth2 Resource Server, JWT) · Hibernate/JPA · PostgreSQL ·
+Redis · Flyway · HTML/CSS/JavaScript · Docker · Kubernetes/Helm · GitHub Actions · Prometheus · Grafana · OpenTelemetry
 
-1. *File > Open*, choisissez le dossier `digital-banking`, puis attendez la fin de l'import Maven.
-2. Si IntelliJ le propose, acceptez *Enable annotation processing* (Lombok).
-3. En haut à droite, choisissez **1 - Banque (Docker)** et cliquez sur ▶.
+> This is a learning project, not a real bank. Never use real personal or card data in it.
 
-L'application lance elle-même PostgreSQL, Redis, pgAdmin et Mailpit, puis Flyway crée les tables.
+**Contents:** [Quick start](#quick-start) · [Demo accounts](#demo-accounts) · [Guided tour](#guided-tour) ·
+[Behind the scenes](#behind-the-scenes) · [Monitoring](#monitoring) · [Tests](#automated-tests) ·
+[Architecture](#architecture) · [Troubleshooting](#troubleshooting)
 
-| Adresse | Contenu |
-|---|---|
-| http://localhost:8080 | Espace client et administration |
-| http://localhost:8080/swagger-ui.html | Swagger |
-| http://localhost:5050 | pgAdmin |
-| http://localhost:8025 | E-mails envoyés (Mailpit) |
+---
 
-Comptes de démonstration, mot de passe `Password123!` pour tous :
+## Quick start
 
-| E-mail | Rôle |
-|---|---|
-| `alice@bank.local`, `bob@bank.local` | Clients |
-| `conseiller@bank.local` | Conseiller : identités, guichet, prêts, fraude |
-| `admin@bank.local` | Administrateur : tout, plus comptabilité, utilisateurs et audit |
+### Option A: Docker only (nothing else to install)
 
-### pgAdmin
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/), or Docker Engine with Compose v2, running.
 
-Ouvrez http://localhost:5050, puis *Servers > Digital Bank*. Mot de passe : `bank` (cochez *Save password*).
-Les tables sont dans *Databases > bank > Schemas > public > Tables*.
-
-Avec un pgAdmin déjà installé sur votre machine : hôte `localhost`, port **5433**, base, utilisateur et mot de passe `bank`.
-
-### Vous avez déjà PostgreSQL sur votre machine ?
-
-Dans pgAdmin, *Query Tool* sur la base `postgres`, exécutez ces deux lignes **l'une après l'autre** :
-
-```sql
-CREATE USER bank WITH PASSWORD 'bank';
-CREATE DATABASE bank OWNER bank;
+```bash
+git clone https://github.com/TatyOko28/FullStack_Bank_App.git
+cd FullStack_Bank_App
+docker compose -f compose.yaml -f compose.app.yaml up --build -d
 ```
 
-Puis lancez `docker compose up -d redis mailpit` et démarrez avec **2 - Banque (PostgreSQL local)**.
+The first build takes several minutes. Follow it until you see `Started DigitalBankApplication` (`Ctrl+C` leaves the logs):
 
-### En cas de problème
+```bash
+docker compose -f compose.yaml -f compose.app.yaml logs -f app
+```
 
-| Symptôme | Solution |
+Then open **http://localhost:8080**.
+
+### Option B: from your IDE (to read or change the code)
+
+You need JDK 21 and Docker running. Docker still provides the database and Redis.
+
+1. Clone the repository and open its folder in IntelliJ IDEA (the free Community edition is enough). Wait for the Maven import.
+2. If asked, accept **Enable annotation processing** (Lombok).
+3. Select **1 - Banque (Docker)** next to the ▶ button and run it.
+
+Without an IDE, if Maven is installed: `mvn spring-boot:run`.
+
+The application starts PostgreSQL, Redis, pgAdmin and Mailpit by itself. Flyway then creates the tables.
+Do not run options A and B at the same time: both use port 8080.
+
+### Where everything is
+
+| URL | What it is |
 |---|---|
-| `Unable to start docker compose` | Démarrez Docker Desktop |
-| `port is already allocated` | Changez le port de gauche dans `compose.yaml` (par ex. `127.0.0.1:5434:5432`) |
-| `cannot find symbol getXxx()` | *Settings > Build > Compiler > Annotation Processors > Enable*, puis *Build > Rebuild Project* |
-| `Migration checksum mismatch` | Une migration déjà jouée a été modifiée. En dev : `docker compose down -v` (**efface les données**) |
+| http://localhost:8080 | Customer and administration dashboards |
+| http://localhost:8080/swagger-ui.html | API documentation (Swagger) |
+| http://localhost:8025 | Mailpit: every e-mail the bank "sends" lands here |
+| http://localhost:5050 | pgAdmin: browse the database (server password: `bank`) |
 
-## Reprendre votre projet start.spring.io
+From another database tool: host `localhost`, port `5433`, and `bank` as database, user and password.
 
-Le plus simple est d'ouvrir ce dossier. Pour garder le vôtre, remplacez son `pom.xml` et son dossier `src`, puis copiez
-`compose.yaml`, `docker/` et `.run/`. Conservez vos fichiers `mvnw`, `mvnw.cmd` et `.mvn`.
-Le paquet Java est `com.digitalbank` ; pour en changer, *Refactor > Rename* sur le paquet.
+### Stop or reset
 
-## Tests
+These commands work for both options. With option B, stop the application in the IDE first.
 
-| Commande | Contenu |
-|---|---|
-| `mvn test` | Tests unitaires (JUnit 5, Mockito) |
-| `mvn verify` | + intégration : Testcontainers, REST Assured, WireMock (Docker requis) |
-| `mvn verify -Pe2e` | Tests navigateur (Playwright) à la place des tests d'intégration |
+```bash
+# Stop, keep the data
+docker compose -f compose.yaml -f compose.app.yaml down
 
-Sans Maven installé : panneau *Maven* d'IntelliJ, *Lifecycle > verify*.
+# Stop and ERASE all data, to start again from the demo state
+docker compose -f compose.yaml -f compose.app.yaml down -v
+```
 
-**Postman** : importez `docs/postman_collection.json`, puis exécutez les requêtes dans l'ordre ; jetons et identifiants sont enregistrés tout seuls.
-**Swagger** : appelez `/auth/login`, copiez `accessToken`, cliquez sur *Authorize*.
+---
 
-## Organisation du code
+## Demo accounts
 
-Chaque module suit le même ordre : migration, `enums`, `entity`, `repository`, `dto`, `mapper`, `exception`,
-`validator`, `service`, `controller`, puis tests.
+The password is `Password123!` for all of them.
 
-| Module | Migration | Rôle |
+| E-mail | Role | Can do |
 |---|---|---|
-| `common`, `event`, `audit` | V1 | Idempotence, outbox, journal d'audit |
-| `auth` | V2 | Inscription, JWT, rotation des jetons, rôles |
-| `customer` | V3 | Profil et vérification d'identité (KYC) |
-| `account` | V4 | Comptes, IBAN, gel, clôture |
-| `ledger` | V5 | Comptabilité en partie double, rapprochement |
-| `transaction` | V6 | Dépôts, retraits, virements |
-| `fraud` | V7 | Règles, score externe, revue manuelle |
-| `loan` | V8 | Simulation, octroi, échéancier, prélèvement |
-| `card` | V9 | Cartes, plafonds, paiements |
-| `notification` | V10 | Notifications, WebSocket, e-mails |
-| `dashboard` | - | Indicateurs d'administration |
+| `alice@bank.local` | Customer, starts with €8,500 | Own accounts, transfers, loans, cards |
+| `bob@bank.local` | Customer, starts with €1,200 | Same |
+| `conseiller@bank.local` | Employee | Identity checks, cash desk, loans, fraud review |
+| `admin@bank.local` | Administrator | All of the above, plus accounting, users and audit log |
 
-## Choix importants
+The interface is in French. These are the labels you will need:
 
-- **Partie double.** Chaque mouvement écrit un débit et un crédit égaux. PostgreSQL le revérifie au COMMIT et interdit de modifier le journal.
-- **Idempotence.** Les opérations d'argent exigent un en-tête `Idempotency-Key`. Même clé et même requête : même résultat, un seul débit.
-- **Concurrence.** Les comptes sont verrouillés (`SELECT ... FOR UPDATE`) dans un ordre fixe, ce qui évite double dépense et interblocage.
-- **Événements.** Ils sont écrits en base dans la transaction (outbox), puis publiés dans Redis Streams. Les consommateurs dédupliquent, réessayent et isolent les messages en échec.
-- **Architecture.** Une seule application découpée en modules, et non des microservices : un virement reste une transaction unique. Elle peut tourner sur plusieurs instances.
-- **Fraude.** Score de 0 à 100 : à partir de 50 le virement est suspendu et les fonds réservés ; à partir de 90 il est refusé. Seuils dans `application.yaml`.
-- **Cartes.** Ni le numéro complet ni le cryptogramme ne sont stockés ; ils s'affichent une seule fois.
+| French | English | French | English |
+|---|---|---|---|
+| Se connecter / Se déconnecter | Sign in / Sign out | Clients | Customers |
+| Ouvrir un compte | Open an account | Valider / Refuser | Approve / Reject |
+| Mes comptes | My accounts | Guichet | Cash desk |
+| Virement | Transfer | Demandes de prêt | Loan requests |
+| Prêts | Loans | Contrôle de fraude | Fraud control |
+| Cartes | Cards | Comptabilité | Accounting |
+| Profil | Profile | Journal d'audit | Audit log |
+
+**Tip:** use a normal window for the customer and a private window for the employee, so both stay signed in.
+
+---
+
+## Guided tour
+
+Start from fresh demo data and follow the steps in order: later steps rely on earlier ones.
+
+### 1. A new customer joins
+
+1. On the home page choose **Ouvrir un compte** and fill in the form. The customer must be an adult, and the password needs at least 12 characters.
+2. You are signed in, but you cannot open a bank account yet: your identity must be checked first (KYC).
+3. In a private window, sign in as `conseiller@bank.local`, open **Clients** and click **Valider**.
+4. Back on the customer side, a notification appears without reloading the page, and you can open an account.
+5. Copy the new IBAN. As the employee, open **Guichet** and make a deposit (**Dépôt**) to that IBAN.
+
+Look at Mailpit (http://localhost:8025): each event was also sent by e-mail.
+
+### 2. Fraud detection
+
+Sign in as Bob, copy the IBAN of his checking account (**Compte courant**), then sign in as Alice and open **Virement**.
+
+| Transfer from Alice to Bob | Result | Why |
+|---|---|---|
+| **€8,000** | Refused immediately | High amount + new beneficiary + account almost emptied = score 90 |
+| **€6,000** | Under review, money reserved | High amount + new beneficiary = score 70 |
+| **€50** | Executed immediately | No warning sign |
+
+After the €6,000 transfer, Alice's balance has not moved but her available amount has dropped. Bob sees nothing yet.
+As the employee, open **Contrôle de fraude**, then authorise it (**Autoriser**) or refuse it (**Refuser**).
+
+Scoring: from 50 a human reviews the transfer, from 90 it is blocked. Other rules cover many transfers in a short time
+(after 5 transfers in 10 minutes, the next one is reviewed) and an optional external scoring service. Transfers between
+your own accounts are not checked for amount.
+
+### 3. Loans
+
+1. As Alice, open **Prêts**. Use **Simuler** to see the monthly payment, then send a request.
+2. As the employee, open **Demandes de prêt** and click **Accorder**. The money is paid immediately.
+3. As Alice, open **Échéancier** to see the repayment schedule, and **Régler la prochaine échéance** to pay an instalment early.
+
+### 4. Cards
+
+1. As Alice, open **Cartes** and create a card. The full number and CVV are shown **only once**: they are never stored.
+2. Under **Simuler un paiement**, pay €450, then €100. The second payment is refused because of the €500 daily limit.
+3. Raise the limit with **Plafond** (maximum €3,000) and try again.
+4. **Suspendre** pauses the card and can be undone. **Opposition** blocks it for good.
+
+### 5. Administration
+
+Sign in as `admin@bank.local`.
+
+- **Vue d'ensemble**: figures to act on, and activity over 14 days.
+- **Clients > Comptes**: freeze an account (**Geler**). It can still receive money but can no longer spend it.
+- **Comptabilité**: the trial balance, and the check that customer balances match the journal.
+- **Utilisateurs**: create employees, disable access.
+- **Journal d'audit**: every business event.
+
+---
+
+## Behind the scenes
+
+These features have no button in the interface, but they are the core of the project.
+
+### Using the API
+
+**Swagger:** run `POST /api/v1/auth/login` with the body below, copy `accessToken`, click **Authorize** and paste it.
+Tokens last 15 minutes.
+
+```json
+{ "email": "alice@bank.local", "password": "Password123!" }
+```
+
+**Postman:** import [`docs/postman_collection.json`](docs/postman_collection.json) and run the requests in order, starting
+with all of folder 1. Tokens and identifiers are saved automatically.
+
+### Paying twice is impossible (idempotency)
+
+1. In Postman, run folder 1, then **Mes comptes**, and open **Virement de 25 €**.
+2. In **Headers**, replace the value of `Idempotency-Key` (`{{$guid}}`) with `my-test-key-001`.
+3. Send it **three times**. You get the same transaction `id` each time, and Alice is debited once.
+4. Change the amount but keep the key: the API answers `422 IDEMPOTENCY_KEY_REUSED`.
+
+### Stolen session detection
+
+1. Log in through Swagger and keep the `refreshToken` (call it A).
+2. Call `POST /api/v1/auth/refresh` with A: you receive a new token, B.
+3. Call it again with A: `401`. Reusing an old token looks like theft, so the whole session is revoked: B no longer works either.
+
+### Account lockout
+
+Use a customer you created yourself, and enter a wrong password 5 times. Even the right password is then refused for
+15 minutes. To unlock it immediately, run this in pgAdmin:
+
+```sql
+UPDATE users SET locked_until = NULL, failed_attempts = 0 WHERE email = 'your-customer@example.com';
+```
+
+### Role-based access
+
+With Alice's token, call `GET /api/v1/admin/dashboard`: `403`. With the employee's token it works, but
+`GET /api/v1/admin/ledger/trial-balance` still answers `403`, because it is reserved for administrators.
+
+### Closing an account
+
+Call `GET /api/v1/accounts` to find an account `id`, then `POST /api/v1/accounts/{id}/close`. It is accepted only if the
+balance is zero and no loan is attached.
+
+### An accounting journal nobody can alter
+
+Every movement writes equal debits and credits, and PostgreSQL itself protects them. In pgAdmin, open
+**Servers > Digital Bank > Databases > bank**, then **Tools > Query Tool**:
+
+```sql
+-- See double-entry accounting at work
+SELECT e.reference, a.code, l.direction, l.amount
+FROM journal_lines l
+JOIN journal_entries e ON e.id = l.journal_entry_id
+JOIN ledger_accounts a ON a.id = l.ledger_account_id
+ORDER BY e.created_at DESC, l.direction DESC LIMIT 20;
+
+-- Try to tamper with it: the database refuses
+DELETE FROM journal_lines;
+```
+
+### Detecting a falsified balance
+
+```sql
+UPDATE accounts SET balance = balance + 1
+WHERE id = (SELECT id FROM accounts WHERE status = 'ACTIVE' ORDER BY created_at LIMIT 1);
+```
+
+Reload **Comptabilité** as the administrator: the discrepancy is reported. Run the same query with `- 1` to repair it.
+
+### Automatic loan collection
+
+Instalments are collected every day at 6 a.m. (server time). To see it now:
+
+1. Have at least one active loan, and stop the application.
+2. Set the variable `BANK_LOAN_COLLECTION_CRON` to `0 * * * * *` so that the job runs every minute:
+   - **Docker (option A):** add `BANK_LOAN_COLLECTION_CRON: "0 * * * * *"` under `environment:` in `compose.app.yaml`, then run the `up` command again.
+   - **IntelliJ (option B):** **Run > Edit Configurations > Environment variables**.
+3. Once the application is running, make the first instalments due, in pgAdmin:
+
+   ```sql
+   UPDATE loan_installments SET due_date = CURRENT_DATE - 1 WHERE number = 1 AND status = 'PENDING';
+   ```
+
+Within a minute the instalment is debited, or marked **Impayée** (overdue) if there is not enough money. Remove the
+variable afterwards.
+
+### Events flowing through Redis
+
+Each event is saved in the same database transaction as the operation (outbox pattern), then published to Redis Streams.
+Two independent consumers read it: one creates notifications, the other writes the audit log.
+
+```bash
+docker compose exec redis redis-cli XINFO GROUPS bank:events
+docker compose exec redis redis-cli XREVRANGE bank:events + - COUNT 3
+```
+
+---
 
 ## Monitoring
 
@@ -109,14 +266,102 @@ Chaque module suit le même ordre : migration, `enums`, `entity`, `repository`, 
 docker compose -f compose.observability.yaml up -d
 ```
 
-Démarrez avec **3 - Banque + monitoring**. Grafana : http://localhost:3000 (tableau *Digital Bank*, traces dans *Explore > Tempo*).
-Prometheus : http://localhost:9090.
+Use the application for a minute or two, then open:
 
-## Déploiement
+| URL | What to look at |
+|---|---|
+| http://localhost:3000 | Grafana: **Dashboards > Digital Bank** |
+| http://localhost:9090/targets | Prometheus: `digital-banking` should be **UP** |
+| http://localhost:9090/alerts | Alert rules (accounting mismatch, errors, slowness) |
 
-Voir [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).
+**Distributed traces** require option B with the **3 - Banque + monitoring** configuration. In Grafana, sign in with
+`admin` / `admin`, then open **Explore**, choose **Tempo** and select **Search**.
 
-## Limites
+---
 
-Projet pédagogique, pas une banque agréée. Restent simulés ou absents : réseaux de paiement (SEPA, SWIFT, Visa),
-contrôle réel des pièces d'identité, change entre devises, double authentification et réinitialisation du mot de passe
+## Automated tests
+
+JDK 21, Maven and a running Docker are required. Without Maven installed, use the **Maven > Lifecycle** panel in IntelliJ.
+
+| Command | What it runs |
+|---|---|
+| `mvn test` | Unit tests (JUnit 5, Mockito); Docker not needed |
+| `mvn verify` | Unit and integration tests on real PostgreSQL and Redis (Testcontainers, REST Assured, WireMock) |
+| `mvn verify -Pe2e` | Unit and browser tests (Playwright) |
+
+The tests use temporary databases, so your data is not touched. Good places to start reading:
+
+- [`TransferIT`](src/test/java/com/digitalbank/transaction/TransferIT.java): 20 simultaneous transfers, retries, access to someone else's account.
+- [`ExternalScoringIT`](src/test/java/com/digitalbank/fraud/ExternalScoringIT.java): the external fraud service answers, fails or is too slow.
+- [`LedgerDatabaseIT`](src/test/java/com/digitalbank/ledger/LedgerDatabaseIT.java): protections enforced by the database.
+
+---
+
+## Architecture
+
+One application split into modules, rather than microservices: a transfer remains a single database transaction. It is
+designed to run as several instances.
+
+```
+Browser ── REST + WebSocket ──> Spring Boot ──> PostgreSQL (accounts, journal, outbox)
+                                     │  ▲
+                                     ▼  │
+                                Redis Streams ──> notifications, e-mails, audit log
+```
+
+| Module | Role | Migration |
+|---|---|---|
+| `common`, `event`, `audit` | Idempotency, outbox, audit log | V1 |
+| `auth` | Sign-up, JWT, refresh token rotation, roles | V2 |
+| `customer` | Profile and identity check | V3 |
+| `account` | Accounts, IBAN, freezing, closing | V4 |
+| `ledger` | Double-entry accounting, reconciliation | V5 |
+| `transaction` | Deposits, withdrawals, transfers | V6 |
+| `fraud` | Rules, external score, manual review | V7 |
+| `loan` | Simulation, approval, schedule, collection | V8 |
+| `card` | Cards, limits, payments | V9 |
+| `notification` | In-app notifications, WebSocket, e-mail | V10 |
+| `dashboard` | Administration figures | - |
+
+Each module follows the same layout: `enums`, `entity`, `repository`, `dto`, `mapper`, `exception`, `validator`,
+`service`, `controller`.
+
+**Main design decisions**
+
+- **Concurrency:** accounts are locked (`SELECT ... FOR UPDATE`) in a fixed order, which prevents double spending and deadlocks.
+- **Events:** delivered at least once. Consumers ignore duplicates, retry failures and set aside messages that keep failing.
+- **Secrets:** passwords are hashed with BCrypt, refresh tokens are stored as hashes, and card numbers and CVVs are never stored.
+- **Production profile:** no default secrets, Swagger disabled, metrics on a separate port.
+
+**CI/CD:** each push to `main` runs all tests, checks the Helm chart and publishes a Docker image to GitHub Container
+Registry. A `v*` tag deploys to Kubernetes, which requires your own cluster: see
+[`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md) (in French).
+
+---
+
+## Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| `Unable to start docker compose` or cannot connect to the Docker daemon | Start Docker and wait until it is ready |
+| `address already in use` / `port is already allocated` | Another program uses the port. In the Compose file, change the host port, for example `127.0.0.1:5051:80` instead of `127.0.0.1:5050:80` |
+| Port 8080 is already used | Stop the other instance, for example with `docker rm -f digital-banking-app-1` |
+| `depends on undefined service "postgres"` | `compose.app.yaml` cannot run alone: use both `-f` options as shown in option A |
+| `No Docker Compose file found` | Open the folder that directly contains `pom.xml` |
+| `No JDK for module` | In IntelliJ: **File > Project Structure > Project > SDK**, choose 21 |
+| `cannot find symbol getXxx()` | Enable annotation processing, then **Build > Rebuild Project** |
+| Signed out after a restart | Expected in development: the signing key is regenerated at each start |
+| `Migration checksum mismatch` | An applied migration was changed. Reset the data (see [Stop or reset](#stop-or-reset)) |
+
+**Using your own PostgreSQL instead of Docker's:** create a `bank` user (password `bank`) and a `bank` database that it
+owns, on port 5432. Run `docker compose up -d redis mailpit`, set the environment variable `REDIS_PORT=6380`, and start
+**2 - Banque (PostgreSQL local)**.
+
+---
+
+## Known limits
+
+- Payment networks (SEPA, SWIFT, card schemes) are simulated; transfers only work between accounts of this bank.
+- The identity check is a manual approval: no document is uploaded.
+- There is no currency conversion, two-factor authentication or password reset.
+- The passwords in this repository are for local use only. Never reuse them online.
