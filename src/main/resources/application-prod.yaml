@@ -1,0 +1,39 @@
+# Aucune valeur par défaut pour les secrets : l'application refuse de démarrer s'il en manque un.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_TLS:false}
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+
+management:
+  server:
+    port: 8081 # jamais exposé par l'Ingress
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+bank:
+  security:
+    issuer: ${JWT_ISSUER}
+  mail:
+    enabled: ${MAIL_ENABLED:false}

@@ -1,0 +1,7 @@
+# À combiner avec « dev » quand compose.observability.yaml tourne (dev,observability).
+management:
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces

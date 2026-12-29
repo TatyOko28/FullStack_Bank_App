@@ -1,0 +1,14 @@
+# À combiner avec « dev » si PostgreSQL est déjà installé sur votre machine (dev,localdb).
+# Redis et Mailpit restent nécessaires : docker compose up -d redis mailpit
+spring:
+  docker:
+    compose:
+      enabled: false
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bank}
+    username: ${DB_USERNAME:bank}
+    password: ${DB_PASSWORD:bank}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}

@@ -1,0 +1,27 @@
+groups:
+  - name: digital-banking
+    rules:
+      - alert: LedgerMismatch
+        expr: max(bank_ledger_mismatches) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: Les soldes clients ne correspondent plus au journal comptable
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            / sum(rate(http_server_requests_seconds_count[5m])) > 0.02
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: Plus de 2 % des requêtes échouent
+      - alert: SlowRequests
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: Le 95e centile des temps de réponse dépasse 1 seconde
+      - alert: FraudProviderDown
+        expr: sum(increase(bank_fraud_provider_errors_total[10m])) > 10
+        labels: { severity: warning }
+        annotations:
+          summary: Scoring externe indisponible, seules les règles locales protègent

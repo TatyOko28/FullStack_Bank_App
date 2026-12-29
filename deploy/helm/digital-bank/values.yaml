@@ -1,0 +1,44 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/votre-compte/digital-banking
+  tag: "1.0.0"
+  digest: "" # prioritaire sur le tag
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Secret Kubernetes à créer avant l'installation (voir docs/DEPLOIEMENT.md). Clés attendues :
+# DB_USERNAME, DB_PASSWORD, REDIS_PASSWORD, CARD_HMAC_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, jwt-private.pem
+existingSecret: digital-bank
+
+config:
+  DB_URL: jdbc:postgresql://postgresql:5432/bank
+  REDIS_HOST: redis-master
+  JWT_ISSUER: https://bank.example.com
+  MAIL_ENABLED: "false"
+
+ingress:
+  enabled: true
+  className: nginx
+  host: bank.example.com
+  tlsSecretName: digital-bank-tls
+  annotations: {}
+
+resources:
+  requests: { cpu: 250m, memory: 768Mi }
+  limits: { memory: 1Gi }
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Nécessite l'opérateur Prometheus.
+serviceMonitor:
+  enabled: false
+
+networkPolicy:
+  enabled: true
+  ingressNamespace: ingress-nginx
+  monitoringNamespace: monitoring

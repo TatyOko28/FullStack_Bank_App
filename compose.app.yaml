@@ -1,0 +1,16 @@
+# Application dans Docker : docker compose -f compose.yaml -f compose.app.yaml up --build
+services:
+  app:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: dev,localdb
+      DB_URL: jdbc:postgresql://postgres:5432/bank
+      REDIS_HOST: redis
+      SPRING_MAIL_HOST: mailpit
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy

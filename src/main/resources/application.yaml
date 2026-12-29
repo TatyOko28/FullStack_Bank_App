@@ -1,0 +1,117 @@
+spring:
+  application:
+    name: digital-banking
+  # Sans profil explicite (Run dans IntelliJ), on démarre en développement. L'image Docker impose « prod ».
+  profiles:
+    default: dev
+  threads:
+    virtual:
+      enabled: true
+  task:
+    execution:
+      mode: force
+  datasource:
+    hikari:
+      maximum-pool-size: 20
+      # Un verrou occupé trop longtemps renvoie une erreur 409 au lieu de bloquer la requête.
+      connection-init-sql: SET lock_timeout = '5s'
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # Flyway est le seul à modifier le schéma
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  data:
+    redis:
+      timeout: 2s
+      repositories:
+        enabled: false
+  mail:
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
+server:
+  shutdown: graceful
+  forward-headers-strategy: native
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  health:
+    mail:
+      enabled: false
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  otlp:
+    metrics:
+      export:
+        enabled: false # les métriques sont lues par Prometheus
+  tracing:
+    sampling:
+      probability: 0.1
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    persist-authorization: false
+
+bank:
+  security:
+    issuer: https://bank.local
+    audience: digital-bank-api
+    private-key: ${JWT_PRIVATE_KEY_LOCATION:}
+    allow-ephemeral-key: false
+    access-token-ttl: 15m
+    refresh-token-ttl: 12h
+    max-failed-attempts: 5
+    lock-duration: 15m
+    login-attempts-per-minute: 20
+  fraud:
+    review-score: 50
+    block-score: 90
+    high-amount: 5000
+    very-high-amount: 20000
+    velocity-max-transfers: 5
+    velocity-window: 10m
+    new-beneficiary-amount: 1000
+    provider:
+      enabled: false
+      base-url: http://localhost:9999
+      api-key: ${FRAUD_PROVIDER_API_KEY:}
+      timeout: 800ms
+  card:
+    bin: "999900" # plage non attribuée : aucun risque de tomber sur une vraie carte
+    hmac-secret: ${CARD_HMAC_SECRET}
+    default-daily-limit: 500
+    max-daily-limit: 3000
+  loan:
+    min-amount: 500
+    collection-cron: "0 0 6 * * *"
+  events:
+    stream: bank:events
+    dead-letter-stream: bank:events:rejected
+    batch-size: 100
+    max-deliveries: 5
+    retry-after: 30s
+    max-stream-length: 100000
+  bootstrap:
+    admin-email: ${ADMIN_EMAIL:}
+    admin-password: ${ADMIN_PASSWORD:}
+  mail:
+    enabled: true
+    from: Digital Bank <no-reply@bank.local>

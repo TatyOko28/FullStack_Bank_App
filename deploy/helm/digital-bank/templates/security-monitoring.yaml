@@ -1,0 +1,33 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "bank.name" . }}
+  labels: {{- include "bank.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "bank.selector" . | nindent 6 }}
+  policyTypes: [ Ingress ]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressNamespace }} }
+      ports: [ { port: 8080 } ]
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ .Values.networkPolicy.monitoringNamespace }} }
+      ports: [ { port: 8081 } ]
+{{- end }}
+{{- if .Values.serviceMonitor.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "bank.name" . }}
+  labels: {{- include "bank.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "bank.selector" . | nindent 6 }}
+  endpoints:
+    - { port: management, path: /actuator/prometheus, interval: 15s }
+{{- end }}
