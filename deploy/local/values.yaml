@@ -1,0 +1,20 @@
+# Réglages du chart pour un essai sur votre PC : image construite localement, deux instances, pas d'Ingress.
+replicaCount: 2
+image:
+  repository: digital-banking
+  tag: local
+  pullPolicy: Never
+config:
+  DB_URL: jdbc:postgresql://postgresql:5432/bank
+  REDIS_HOST: redis-master
+  JWT_ISSUER: http://localhost:8088
+  MAIL_ENABLED: "false"
+ingress:
+  enabled: false
+autoscaling:
+  enabled: false
+networkPolicy:
+  enabled: false
+resources:
+  requests: { cpu: 100m, memory: 512Mi }
+  limits: { memory: 1Gi }
