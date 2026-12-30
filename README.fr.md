@@ -117,6 +117,12 @@ docker compose -f compose.observability.yaml up -d
 Démarrez avec **3 - Banque + monitoring**. Grafana : http://localhost:3000 (tableau *Digital Bank*, traces dans *Explore > Tempo*).
 Prometheus : http://localhost:9090.
 
+## Kubernetes sur votre PC
+
+Deux instances de la banque, avec le chart Helm et le profil de production : suivez la section
+[Kubernetes on your computer](README.md#kubernetes-on-your-computer) du README anglais. L'application est alors sur
+http://localhost:8088, avec une base séparée et vide.
+
 ## Déploiement
 
 Voir [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md).

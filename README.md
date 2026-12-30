@@ -8,10 +8,18 @@ customer dashboard and an administration dashboard.
 **Stack:** Java 21 · Spring Boot 4.1 · Spring Security (OAuth2 Resource Server, JWT) · Hibernate/JPA · PostgreSQL ·
 Redis · Flyway · Angular 22 · TypeScript · Docker · Kubernetes/Helm · GitHub Actions · Prometheus · Grafana · OpenTelemetry
 
+![Customer dashboard: accounts, balances and latest operations](docs/images/customer-dashboard.png)
+
+| Administration | Fraud review |
+|---|---|
+| ![Administration dashboard with pending tasks and activity chart](docs/images/admin-dashboard.png) | ![List of suspended transfers with risk score and decision buttons](docs/images/fraud-review.png) |
+
+<sub>Screenshots show sample data.</sub>
+
 > This is a learning project, not a real bank. Never use real personal or card data in it.
 
 **Contents:** [Quick start](#quick-start) · [Demo accounts](#demo-accounts) · [Guided tour](#guided-tour) ·
-[Behind the scenes](#behind-the-scenes) · [Monitoring](#monitoring) · [Tests](#automated-tests) ·
+[Behind the scenes](#behind-the-scenes) · [Monitoring](#monitoring) · [Kubernetes](#kubernetes-on-your-computer) · [Tests](#automated-tests) ·
 [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
 
 ---
@@ -290,6 +298,72 @@ Use the application for a minute or two, then open:
 
 ---
 
+## Kubernetes on your computer
+
+Run two instances of the bank on the cluster built into Docker Desktop, using the Helm chart and the **production**
+profile. You need [Helm](https://helm.sh/docs/intro/install/) and **Settings > Kubernetes > Enable Kubernetes** in Docker
+Desktop (`kubeadm` type). Stop the application elsewhere first to free memory.
+
+**1. Build the image**, from the root of the project:
+
+```bash
+kubectl config use-context docker-desktop
+docker build -t digital-banking:local .
+```
+
+**2. Create the key that signs the tokens.** It is ignored by Git; never publish it.
+
+```bash
+# macOS, Linux or Git Bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pem
+```
+
+```powershell
+# Windows PowerShell
+docker run --rm -v "${PWD}:/w" alpine/openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /w/jwt-private.pem
+```
+
+**3. Create the secret** (sample values, for this trial only):
+
+```bash
+kubectl create namespace bank
+kubectl -n bank create secret generic digital-bank --from-literal=DB_USERNAME=bank --from-literal=DB_PASSWORD=local-db-pass --from-literal=REDIS_PASSWORD=local-redis-pass --from-literal=CARD_HMAC_SECRET=local-card-secret-32-characters-min --from-literal=ADMIN_EMAIL=admin@bank.local --from-literal=ADMIN_PASSWORD='Password123!' --from-file=jwt-private.pem
+```
+
+**4. Install**, one command at a time:
+
+```bash
+kubectl -n bank apply -f deploy/local/dependencies.yaml
+kubectl -n bank rollout status deployment/postgresql
+kubectl -n bank rollout status deployment/redis-master
+helm upgrade --install bank deploy/helm/digital-bank -n bank -f deploy/local/values.yaml
+kubectl -n bank rollout status deployment/bank-digital-bank
+```
+
+Open **http://localhost:8088** and sign in with `admin@bank.local` / `Password123!`.
+
+This database is separate and starts empty: Alice and Bob do not exist here. To get a customer with money: sign up
+(**Ouvrir un compte**), approve the identity as the administrator (**Clients > Valider**), open an account as the
+customer, then make a deposit to its IBAN (**Guichet > Dépôt**).
+
+**5. Simulate a failure.** Run `kubectl -n bank get pods`, then delete one of the two `bank-digital-bank-...` pods:
+
+```bash
+kubectl -n bank delete pod NAME-OF-THE-POD
+```
+
+The other instance keeps serving requests while Kubernetes creates a replacement.
+
+**Remove everything**, including this trial's data: `kubectl delete namespace bank`.
+
+| Problem | Solution |
+|---|---|
+| `CreateContainerConfigError` | The secret is missing: redo step 3 |
+| `ErrImageNeverPull` | The image is missing: redo step 1 |
+| "Connexion au serveur interrompue" in the browser | Check the address: the port is `8088`, not `8080` or `4200` |
+
+---
+
 ## Automated tests
 
 JDK 21, Maven and a running Docker are required. Without Maven installed, use the **Maven > Lifecycle** panel in IntelliJ.
@@ -351,7 +425,7 @@ The Angular application lives in [`frontend/`](frontend): `core` (session, HTTP 
 - **Production profile:** no default secrets, Swagger disabled, metrics on a separate port.
 
 **CI/CD:** each push to `main` runs all tests, checks the Helm chart and publishes a Docker image to GitHub Container
-Registry. A `v*` tag deploys to Kubernetes, which requires your own cluster: see
+Registry. A `v*` tag deploys to your own online cluster once it is configured: see
 [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md) (in French).
 
 ---
