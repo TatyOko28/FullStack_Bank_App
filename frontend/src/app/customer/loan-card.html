@@ -1,0 +1,48 @@
+<section class="panel">
+  <div class="actions">
+    <h2 class="inline">{{ loan().product | label }} · {{ loan().principal | currency: loan().currency }}</h2>
+    <app-tag [value]="loan().status" />
+  </div>
+  <p class="muted spaced">
+    {{ loan().purpose }} · {{ loan().termMonths }} mensualités de {{ loan().monthlyPayment | currency: loan().currency }}
+    à {{ loan().annualRate | number: '1.0-3' }} %
+  </p>
+  @if (loan().rejectionReason) {
+    <p>Motif : {{ loan().rejectionReason }}</p>
+  }
+  @if (loan().status === 'ACTIVE') {
+    <p>Capital restant dû : <strong class="num">{{ loan().outstandingPrincipal | currency: loan().currency }}</strong></p>
+  }
+  @if (loan().status === 'ACTIVE' || loan().status === 'PAID_OFF') {
+    <div class="actions">
+      @if (loan().status === 'ACTIVE') {
+        <button type="button" class="primary" [disabled]="submission.pending()" (click)="payNext()">Régler la prochaine échéance</button>
+      }
+      <button type="button" [attr.aria-expanded]="showSchedule()" (click)="showSchedule.set(!showSchedule())">Échéancier</button>
+    </div>
+  }
+  @if (showSchedule()) {
+    <app-resource-state [resource]="detail" />
+    @if (detail.hasValue()) {
+      <div class="scroll spaced">
+        <table>
+          <thead>
+            <tr><th scope="col">N°</th><th scope="col">Date</th><th scope="col" class="right">Capital</th><th scope="col" class="right">Intérêts</th><th scope="col" class="right">Total</th><th scope="col">Statut</th></tr>
+          </thead>
+          <tbody>
+            @for (i of detail.value().installments; track i.number) {
+              <tr>
+                <td>{{ i.number }}</td>
+                <td>{{ i.dueDate | date: 'mediumDate' }}</td>
+                <td class="right num">{{ i.principal | currency: loan().currency }}</td>
+                <td class="right num">{{ i.interest | currency: loan().currency }}</td>
+                <td class="right num">{{ i.total | currency: loan().currency }}</td>
+                <td><app-tag [value]="i.status" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

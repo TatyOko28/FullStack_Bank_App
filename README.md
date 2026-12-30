@@ -6,7 +6,7 @@ A digital banking platform: accounts, transfers, loans, cards, fraud detection a
 customer dashboard and an administration dashboard.
 
 **Stack:** Java 21 · Spring Boot 4.1 · Spring Security (OAuth2 Resource Server, JWT) · Hibernate/JPA · PostgreSQL ·
-Redis · Flyway · HTML/CSS/JavaScript · Docker · Kubernetes/Helm · GitHub Actions · Prometheus · Grafana · OpenTelemetry
+Redis · Flyway · Angular 22 · TypeScript · Docker · Kubernetes/Helm · GitHub Actions · Prometheus · Grafana · OpenTelemetry
 
 > This is a learning project, not a real bank. Never use real personal or card data in it.
 
@@ -38,13 +38,24 @@ Then open **http://localhost:8080**.
 
 ### Option B: from your IDE (to read or change the code)
 
-You need JDK 21 and Docker running. Docker still provides the database and Redis.
+You need JDK 21, [Node.js 24 LTS](https://nodejs.org/) (24.15 or later) and Docker running. Docker still provides the database and Redis.
 
 1. Clone the repository and open its folder in IntelliJ IDEA (the free Community edition is enough). Wait for the Maven import.
 2. If asked, accept **Enable annotation processing** (Lombok).
-3. Select **1 - Banque (Docker)** next to the ▶ button and run it.
+3. Build the Angular interface once, in a terminal at the root of the project:
 
-Without an IDE, if Maven is installed: `mvn spring-boot:run`.
+   ```bash
+   cd frontend
+   npm ci
+   npm run build
+   ```
+
+4. Select **1 - Banque (Docker)** next to the ▶ button and run it.
+
+Without an IDE, if Maven is installed, replace step 4 with `mvn spring-boot:run`.
+
+**Working on the interface:** keep the backend running, then run `npm start` in `frontend/` and open
+**http://localhost:4200**. The page reloads on every change, and API calls are forwarded to port 8080.
 
 The application starts PostgreSQL, Redis, pgAdmin and Mailpit by itself. Flyway then creates the tables.
 Do not run options A and B at the same time: both use port 8080.
@@ -285,9 +296,10 @@ JDK 21, Maven and a running Docker are required. Without Maven installed, use th
 
 | Command | What it runs |
 |---|---|
+| `npm test` (in `frontend/`) | Angular unit tests (Vitest); only Node.js needed |
 | `mvn test` | Unit tests (JUnit 5, Mockito); Docker not needed |
 | `mvn verify` | Unit and integration tests on real PostgreSQL and Redis (Testcontainers, REST Assured, WireMock) |
-| `mvn verify -Pe2e` | Unit and browser tests (Playwright) |
+| `mvn verify -Pe2e` | Unit and browser tests (Playwright); build the interface first |
 
 The tests use temporary databases, so your data is not touched. Good places to start reading:
 
@@ -303,7 +315,7 @@ One application split into modules, rather than microservices: a transfer remain
 designed to run as several instances.
 
 ```
-Browser ── REST + WebSocket ──> Spring Boot ──> PostgreSQL (accounts, journal, outbox)
+Angular ── REST + WebSocket ──> Spring Boot ──> PostgreSQL (accounts, journal, outbox)
                                      │  ▲
                                      ▼  │
                                 Redis Streams ──> notifications, e-mails, audit log
@@ -326,11 +338,16 @@ Browser ── REST + WebSocket ──> Spring Boot ──> PostgreSQL (accounts
 Each module follows the same layout: `enums`, `entity`, `repository`, `dto`, `mapper`, `exception`, `validator`,
 `service`, `controller`.
 
+The Angular application lives in [`frontend/`](frontend): `core` (session, HTTP interceptor, guards, notifications),
+`shared` (reusable components), `auth`, `customer` and `admin`. Its build is written to `src/main/resources/static`
+(ignored by Git), so Spring Boot serves the interface and the API from a single address.
+
 **Main design decisions**
 
 - **Concurrency:** accounts are locked (`SELECT ... FOR UPDATE`) in a fixed order, which prevents double spending and deadlocks.
 - **Events:** delivered at least once. Consumers ignore duplicates, retry failures and set aside messages that keep failing.
 - **Secrets:** passwords are hashed with BCrypt, refresh tokens are stored as hashes, and card numbers and CVVs are never stored.
+- **Interface:** standalone components, signals, lazy-loaded pages. The access token is renewed automatically, and a retried payment reuses the same idempotency key.
 - **Production profile:** no default secrets, Swagger disabled, metrics on a separate port.
 
 **CI/CD:** each push to `main` runs all tests, checks the Helm chart and publishes a Docker image to GitHub Container
@@ -349,6 +366,7 @@ Registry. A `v*` tag deploys to Kubernetes, which requires your own cluster: see
 | `depends on undefined service "postgres"` | `compose.app.yaml` cannot run alone: use both `-f` options as shown in option A |
 | `No Docker Compose file found` | Open the folder that directly contains `pom.xml` |
 | `No JDK for module` | In IntelliJ: **File > Project Structure > Project > SDK**, choose 21 |
+| Port 8080 answers but the page is missing | The interface has not been built: run `npm ci` and `npm run build` in `frontend/`, then restart |
 | `cannot find symbol getXxx()` | Enable annotation processing, then **Build > Rebuild Project** |
 | Signed out after a restart | Expected in development: the signing key is regenerated at each start |
 | `Migration checksum mismatch` | An applied migration was changed. Reset the data (see [Stop or reset](#stop-or-reset)) |

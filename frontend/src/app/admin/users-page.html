@@ -1,0 +1,34 @@
+<h1>Utilisateurs</h1>
+<app-resource-state [resource]="list.resource" />
+@if (list.resource.hasValue()) {
+  <section class="panel">
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">E-mail</th><th scope="col">Rôle</th><th scope="col">Créé le</th><th scope="col">Accès</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          @for (u of list.resource.value().content; track u.id) {
+            <tr>
+              <td>{{ u.email }}</td>
+              <td>{{ u.role | label }}</td>
+              <td>{{ u.createdAt | date: 'mediumDate' }}</td>
+              <td><span class="tag" [class]="u.enabled ? 'ok' : 'bad'">{{ u.enabled ? 'Ouvert' : 'Désactivé' }}</span></td>
+              <td><button type="button" class="sm" [disabled]="submission.pending()" (click)="toggle(u)">{{ u.enabled ? 'Désactiver' : 'Réactiver' }}</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pager [(page)]="list.page" [totalPages]="list.resource.value().totalPages" />
+  </section>
+}
+<section class="panel narrow">
+  <h2>Ajouter un membre du personnel</h2>
+  <form [formGroup]="form" (ngSubmit)="create()">
+    <app-field label="Adresse e-mail" [control]="form.controls.email"><input type="email" formControlName="email" autocomplete="off"></app-field>
+    <app-field label="Mot de passe provisoire" [control]="form.controls.password"><input type="password" formControlName="password" autocomplete="new-password"></app-field>
+    <app-field label="Rôle" [control]="form.controls.role">
+      <select formControlName="role"><option value="EMPLOYEE">Conseiller</option><option value="ADMIN">Administrateur</option></select>
+    </app-field>
+    <button type="submit" class="primary" [disabled]="submission.pending()">Créer l’utilisateur</button>
+  </form>
+</section>

@@ -1,0 +1,85 @@
+<h1>Mes comptes</h1>
+<app-resource-state [resource]="customer" />
+@if (customer.hasValue()) {
+  @switch (customer.value().kycStatus) {
+    @case ('PENDING') {
+      <div class="notice">
+        Votre identité est en cours de vérification. Vous pourrez ouvrir un compte dès que ce sera terminé.
+      </div>
+    }
+    @case ('REJECTED') {
+      <div class="notice bad">Votre dossier a été refusé. {{ customer.value().kycComment }}</div>
+    }
+    @default {
+      <app-resource-state [resource]="accounts" />
+      @if (accounts.hasValue()) {
+        <div class="grid">
+          @for (account of accounts.value(); track account.id) {
+            <button type="button" class="panel account" [attr.aria-pressed]="account.id === selected()?.id" (click)="select(account)">
+              <div class="actions">
+                <strong>{{ account.type | label }}</strong>
+                @if (account.status !== 'ACTIVE') {
+                  <app-tag [value]="account.status" />
+                }
+              </div>
+              <div class="stat"><div class="value num">{{ account.balance | currency: account.currency }}</div></div>
+              @if (account.available !== account.balance) {
+                <div class="small muted">dont {{ account.available | currency: account.currency }} disponibles</div>
+              }
+              <div class="mono muted">{{ account.iban | iban }}</div>
+            </button>
+          }
+        </div>
+        @if (selected()) {
+          <section class="panel">
+            <h2>Dernières opérations</h2>
+            <app-resource-state [resource]="history" />
+            @if (history.hasValue()) {
+              <div class="scroll">
+                <table>
+                  <thead><tr><th scope="col">Opération</th><th scope="col" class="right">Montant</th><th scope="col">Statut</th></tr></thead>
+                  <tbody>
+                    @for (t of history.value().content; track t.id) {
+                      <tr>
+                        <td>
+                          <div>{{ t.description }}</div>
+                          <div class="small muted">
+                            {{ t.createdAt | date: 'dd/MM/yyyy HH:mm' }} ·
+                            @if (t.type === 'TRANSFER') {
+                              {{ (isIncoming(t) ? t.sourceIban : t.destinationIban) | iban }}
+                            } @else {
+                              {{ t.type | label }}
+                            }
+                          </div>
+                        </td>
+                        <td class="right num" [class.credit]="isIncoming(t)">{{ isIncoming(t) ? '+' : '−' }}{{ t.amount | currency: t.currency }}</td>
+                        <td><app-tag [value]="t.status" /></td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="3" class="muted">Aucune opération sur ce compte.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <app-pager [(page)]="page" [totalPages]="history.value().totalPages" />
+            }
+          </section>
+        }
+        <section class="panel narrow">
+          <h2>Ouvrir un nouveau compte</h2>
+          <form [formGroup]="form" (ngSubmit)="open()">
+            <div class="row">
+              <app-field label="Type" [control]="form.controls.type">
+                <select formControlName="type"><option value="CHECKING">Compte courant</option><option value="SAVINGS">Compte épargne</option></select>
+              </app-field>
+              <app-field label="Devise" [control]="form.controls.currency">
+                <select formControlName="currency"><option value="EUR">Euro</option><option value="USD">Dollar</option><option value="GBP">Livre sterling</option></select>
+              </app-field>
+            </div>
+            <button type="submit" class="primary" [disabled]="submission.pending()">Ouvrir le compte</button>
+          </form>
+        </section>
+      }
+    }
+  }
+}

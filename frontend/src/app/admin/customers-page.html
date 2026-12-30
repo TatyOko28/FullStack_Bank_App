@@ -1,0 +1,39 @@
+<h1>Clients</h1>
+<app-status-filter [(value)]="list.status" [options]="filters" />
+<app-resource-state [resource]="list.resource" />
+@if (list.resource.hasValue()) {
+  <section class="panel">
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Client</th><th scope="col">Contact</th><th scope="col">Naissance</th><th scope="col">Identité</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          @for (c of list.resource.value().content; track c.id) {
+            <tr>
+              <td><strong>{{ c.firstName }} {{ c.lastName }}</strong><div class="small muted">Inscrit le {{ c.createdAt | date: 'mediumDate' }}</div></td>
+              <td>{{ c.email }}<div class="small muted">{{ c.phone }} · {{ c.address }}, {{ c.city }} ({{ c.country }})</div></td>
+              <td>{{ c.birthDate | date: 'mediumDate' }}</td>
+              <td><app-tag [value]="c.kycStatus" /></td>
+              <td>
+                <div class="actions">
+                  @if (c.kycStatus !== 'VERIFIED') {
+                    <button type="button" class="sm primary" [disabled]="submission.pending()" (click)="approve(c)">Valider</button>
+                  }
+                  @if (c.kycStatus === 'PENDING') {
+                    <button type="button" class="sm danger" [disabled]="submission.pending()" (click)="reject(c)">Refuser</button>
+                  }
+                  <button type="button" class="sm" (click)="accountsOf.set(c)">Comptes</button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="muted">Aucun client dans cette catégorie.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pager [(page)]="list.page" [totalPages]="list.resource.value().totalPages" />
+  </section>
+}
+@if (accountsOf(); as customer) {
+  <app-customer-accounts [customer]="customer" (closed)="accountsOf.set(null)" />
+}

@@ -6,6 +6,7 @@ services:
       SPRING_PROFILES_ACTIVE: dev,localdb
       DB_URL: jdbc:postgresql://postgres:5432/bank
       REDIS_HOST: redis
+      REDIS_PORT: 6379
       SPRING_MAIL_HOST: mailpit
     ports:
       - "8080:8080"

@@ -6,3 +6,6 @@ docs
 deploy
 *.pem
 .env
+frontend/node_modules
+frontend/.angular
+src/main/resources/static

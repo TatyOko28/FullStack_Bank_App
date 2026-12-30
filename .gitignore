@@ -4,3 +4,5 @@ target/
 .env
 *.pem
 .DS_Store
+# Produit par « npm run build » dans frontend/
+src/main/resources/static/

@@ -1,0 +1,43 @@
+<h1>Vue d’ensemble</h1>
+<app-resource-state [resource]="dashboard" />
+@if (dashboard.hasValue()) {
+  <div class="grid">
+    @for (item of todo(); track item.title) {
+      <div class="panel stat" [class.alert]="item.value > 0">
+        <div class="muted">{{ item.title }}</div>
+        <div class="value num">{{ item.value }}</div>
+        @if (item.value > 0 && item.link) {
+          <a [routerLink]="item.link">Traiter</a>
+        }
+      </div>
+    }
+  </div>
+  <div class="grid">
+    <div class="panel stat"><div class="muted">Clients inscrits</div><div class="value num">{{ dashboard.value().customers }}</div></div>
+    <div class="panel stat"><div class="muted">Comptes ouverts</div><div class="value num">{{ dashboard.value().openAccounts }}</div></div>
+    <div class="panel stat">
+      <div class="muted">Dépôts de la clientèle</div>
+      @for (total of dashboard.value().deposits; track total.currency) {
+        <div class="value num">{{ total.amount | currency: total.currency }}</div>
+      } @empty {
+        <div class="value">0</div>
+      }
+    </div>
+    <div class="panel stat">
+      <div class="muted">Encours de prêts</div>
+      @for (total of dashboard.value().outstandingLoans; track total.currency) {
+        <div class="value num">{{ total.amount | currency: total.currency }}</div>
+      } @empty {
+        <div class="value">0</div>
+      }
+    </div>
+  </div>
+  <section class="panel">
+    <h2>Opérations exécutées sur 14 jours</h2>
+    <div class="bars" role="img" [attr.aria-label]="chartSummary()">
+      @for (bar of bars(); track bar.day) {
+        <div><span>{{ bar.count || '' }}</span><i [style.height.%]="bar.height"></i><span>{{ bar.day | date: 'dd' }}</span></div>
+      }
+    </div>
+  </section>
+}

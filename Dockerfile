@@ -1,8 +1,16 @@
 # syntax=docker/dockerfile:1
+FROM node:24-slim AS frontend
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+COPY frontend/ ./
+RUN npm run build # écrit dans /src/src/main/resources/static
+
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /src
 COPY pom.xml .
 COPY src ./src
+COPY --from=frontend /src/src/main/resources/static ./src/main/resources/static
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests \
     && java -Djarmode=tools -jar target/digital-banking.jar extract --layers --launcher --destination /layers
 

@@ -30,6 +30,10 @@ class DashboardE2EIT extends AbstractIntegrationTest {
             assertThat(page.getByRole(AriaRole.STATUS)).containsText("Virement envoyé");
             page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Mes comptes")).click();
             assertThat(page.getByRole(AriaRole.TABLE)).containsText("Restaurant");
+            // Un rechargement sur une route Angular doit renvoyer la même page, session conservée.
+            page.reload();
+            assertThat(page).hasURL(java.util.regex.Pattern.compile(".*/app/accueil$"));
+            assertThat(page.getByRole(AriaRole.TABLE)).containsText("Restaurant");
         });
         org.assertj.core.api.Assertions.assertThat(balance(bob)).isEqualByComparingTo("50");
     }
@@ -52,7 +56,7 @@ class DashboardE2EIT extends AbstractIntegrationTest {
         page.getByLabel("Adresse e-mail").fill(email);
         page.getByLabel("Mot de passe").fill(PASSWORD);
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Se connecter")).click();
-        page.waitForURL("**/index.html");
+        page.waitForURL(java.util.regex.Pattern.compile(".*/(app|admin)/.*"));
     }
 
     private void inBrowser(java.util.function.Consumer<Page> scenario) {

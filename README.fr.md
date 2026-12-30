@@ -1,17 +1,21 @@
 # Digital Bank
 
 Banque en ligne : comptes, virements, prêts, cartes, détection de fraude et notifications en temps réel.
-Java 21, Spring Boot 4.1, PostgreSQL, Redis.
+Java 21, Spring Boot 4.1, Angular 22, PostgreSQL, Redis.
 
 ## Démarrer avec IntelliJ IDEA Community
 
-Prérequis : JDK 21 et **Docker Desktop démarré**.
+Prérequis : JDK 21, Node.js 24 LTS (24.15 ou plus) et **Docker Desktop démarré**.
 
 1. *File > Open*, choisissez le dossier `digital-banking`, puis attendez la fin de l'import Maven.
 2. Si IntelliJ le propose, acceptez *Enable annotation processing* (Lombok).
-3. En haut à droite, choisissez **1 - Banque (Docker)** et cliquez sur ▶.
+3. Construisez l'interface une première fois, dans un terminal : `cd frontend`, puis `npm ci`, puis `npm run build`.
+4. En haut à droite, choisissez **1 - Banque (Docker)** et cliquez sur ▶.
 
 L'application lance elle-même PostgreSQL, Redis, pgAdmin et Mailpit, puis Flyway crée les tables.
+
+Pour modifier l'interface : laissez l'application tourner, lancez `npm start` dans `frontend/` et ouvrez http://localhost:4200.
+La page se recharge à chaque modification.
 
 | Adresse | Contenu |
 |---|---|
@@ -65,9 +69,10 @@ Le paquet Java est `com.digitalbank` ; pour en changer, *Refactor > Rename* sur 
 
 | Commande | Contenu |
 |---|---|
+| `npm test` (dans `frontend/`) | Tests unitaires Angular (Vitest) |
 | `mvn test` | Tests unitaires (JUnit 5, Mockito) |
 | `mvn verify` | + intégration : Testcontainers, REST Assured, WireMock (Docker requis) |
-| `mvn verify -Pe2e` | Tests navigateur (Playwright) à la place des tests d'intégration |
+| `mvn verify -Pe2e` | Tests navigateur (Playwright, interface déjà construite) à la place des tests d'intégration |
 
 Sans Maven installé : panneau *Maven* d'IntelliJ, *Lifecycle > verify*.
 

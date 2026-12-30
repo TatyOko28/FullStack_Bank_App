@@ -1,0 +1,41 @@
+<h1>Cartes</h1>
+<app-resource-state [resource]="cards" />
+@if (cards.hasValue()) {
+  <div class="two">
+    @for (card of cards.value(); track card.id) {
+      <app-bank-card [card]="card" [currency]="currencyOf(card)" (changed)="cards.reload()" />
+    }
+  </div>
+}
+<section class="panel narrow spaced">
+  <h2>Nouvelle carte</h2>
+  <app-resource-state [resource]="accounts" />
+  @if (active().length) {
+    <form [formGroup]="form" (ngSubmit)="issue()">
+      <app-field label="Compte débité" [control]="form.controls.accountId">
+        <select formControlName="accountId">
+          @for (account of active(); track account.id) {
+            <option [value]="account.id">{{ account | accountLabel }}</option>
+          }
+        </select>
+      </app-field>
+      <app-field label="Format" [control]="form.controls.type">
+        <select formControlName="type"><option value="VIRTUAL">Virtuelle</option><option value="PHYSICAL">Physique</option></select>
+      </app-field>
+      <button type="submit" class="primary" [disabled]="submission.pending()">Créer la carte</button>
+    </form>
+  } @else if (accounts.hasValue()) {
+    <app-no-account />
+  }
+</section>
+@if (issued(); as card) {
+  <dialog #issuedDialog (close)="issued.set(null)" aria-labelledby="issued-title">
+    <h2 id="issued-title">Votre nouvelle carte</h2>
+    <div class="bankcard">
+      <span class="n">{{ card.number | iban }}</span>
+      <div><span>Exp. {{ card.card.expiry }}</span><span>CVV {{ card.cvv }}</span></div>
+    </div>
+    <p>Notez ces informations : elles ne seront plus jamais affichées.</p>
+    <button type="button" class="primary" (click)="issued.set(null)">J’ai noté</button>
+  </dialog>
+}

@@ -1,0 +1,72 @@
+<h1>Prêts</h1>
+<app-resource-state [resource]="loans" />
+@if (loans.hasValue()) {
+  @for (loan of loans.value(); track loan.id) {
+    <app-loan-card [loan]="loan" (paid)="loans.reload()" />
+  }
+}
+<div class="two">
+  <section class="panel">
+    <h2>Simuler</h2>
+    <form [formGroup]="simulationForm" (ngSubmit)="simulate()">
+      <div class="row">
+        <app-field label="Projet" [control]="simulationForm.controls.product">
+          <select formControlName="product">
+            @for (product of products; track product.value) {
+              <option [value]="product.value">{{ product.label }}</option>
+            }
+          </select>
+        </app-field>
+        <app-field label="Montant" [control]="simulationForm.controls.amount">
+          <input type="number" formControlName="amount" step="0.01" inputmode="decimal">
+        </app-field>
+        <app-field label="Durée (mois)" [control]="simulationForm.controls.termMonths">
+          <input type="number" formControlName="termMonths" min="6" max="300">
+        </app-field>
+      </div>
+      <button type="submit" class="primary" [disabled]="simulating.pending()">Calculer la mensualité</button>
+    </form>
+    <div aria-live="polite">
+      @if (simulation(); as s) {
+        <p class="spaced"><strong class="num">{{ s.monthlyPayment | currency: 'EUR' }}</strong> par mois</p>
+        <p class="muted">Intérêts : {{ s.totalInterest | currency: 'EUR' }} · Total remboursé : {{ s.totalCost | currency: 'EUR' }}</p>
+      }
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Demander un prêt</h2>
+    <app-resource-state [resource]="accounts" />
+    @if (active().length) {
+      <form [formGroup]="applicationForm" (ngSubmit)="apply()">
+        <app-field label="Compte à créditer" [control]="applicationForm.controls.accountId">
+          <select formControlName="accountId">
+            @for (account of active(); track account.id) {
+              <option [value]="account.id">{{ account | accountLabel }}</option>
+            }
+          </select>
+        </app-field>
+        <div class="row">
+          <app-field label="Projet" [control]="applicationForm.controls.product">
+            <select formControlName="product">
+              @for (product of products; track product.value) {
+                <option [value]="product.value">{{ product.label }}</option>
+              }
+            </select>
+          </app-field>
+          <app-field label="Montant" [control]="applicationForm.controls.amount">
+            <input type="number" formControlName="amount" step="0.01" inputmode="decimal">
+          </app-field>
+          <app-field label="Durée (mois)" [control]="applicationForm.controls.termMonths">
+            <input type="number" formControlName="termMonths" min="6" max="300">
+          </app-field>
+        </div>
+        <app-field label="Votre projet en quelques mots" [control]="applicationForm.controls.purpose">
+          <input formControlName="purpose">
+        </app-field>
+        <button type="submit" class="primary" [disabled]="applying.pending()">Envoyer la demande</button>
+      </form>
+    } @else if (accounts.hasValue()) {
+      <app-no-account />
+    }
+  </section>
+</div>

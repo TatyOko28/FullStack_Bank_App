@@ -1,0 +1,27 @@
+<h1>Virement</h1>
+<app-resource-state [resource]="accounts" />
+@if (active().length) {
+  <section class="panel narrow">
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <app-field label="Depuis" [control]="form.controls.sourceAccountId">
+        <select formControlName="sourceAccountId">
+          @for (account of active(); track account.id) {
+            <option [value]="account.id">{{ account | accountLabel }}</option>
+          }
+        </select>
+      </app-field>
+      <app-field label="IBAN du bénéficiaire" [control]="form.controls.destinationIban">
+        <input formControlName="destinationIban" autocomplete="off" placeholder="FR76 …">
+      </app-field>
+      <app-field label="Montant" [control]="form.controls.amount">
+        <input type="number" formControlName="amount" min="0.01" step="0.01" inputmode="decimal">
+      </app-field>
+      <app-field label="Motif" [control]="form.controls.description">
+        <input formControlName="description">
+      </app-field>
+      <button type="submit" class="primary" [disabled]="submission.pending()">Envoyer le virement</button>
+    </form>
+  </section>
+} @else if (accounts.hasValue()) {
+  <app-no-account />
+}

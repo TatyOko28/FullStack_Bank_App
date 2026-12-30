@@ -28,8 +28,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(CSP)))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/index.html", "/favicon.svg", "/app", "/app/**", "/admin", "/admin/**",
-                                "/assets/**", "/error").permitAll()
+                        .requestMatchers("/", "/index.html", "/favicon.svg", "/*.js", "/*.css", "/connexion", "/inscription",
+                                "/app/**", "/admin/**", "/error").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus").permitAll()
                         // La poignée de main WebSocket est publique ; le JWT est vérifié à la trame STOMP CONNECT.

@@ -1,0 +1,36 @@
+<h1>Comptabilité</h1>
+<app-resource-state [resource]="report" />
+@if (report.hasValue()) {
+  @if (report.value().consistent) {
+    <div class="notice ok">Les soldes des clients correspondent au journal comptable.</div>
+  } @else {
+    <div class="notice bad" role="alert">
+      {{ report.value().mismatches.length }} compte(s) et {{ report.value().unbalancedEntries.length }} écriture(s) en écart.
+      Suspendez les opérations et vérifiez.
+    </div>
+  }
+}
+<app-resource-state [resource]="balance" />
+@if (balance.hasValue()) {
+  <section class="panel">
+    <h2>Balance générale</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Compte</th><th scope="col">Nature</th><th scope="col" class="right">Débit</th><th scope="col" class="right">Crédit</th><th scope="col" class="right">Solde</th></tr></thead>
+        <tbody>
+          @for (line of lines(); track line.code) {
+            <tr>
+              <td>{{ line.name }}<div class="small mono muted">{{ line.code }}</div></td>
+              <td>{{ line.type | label }}</td>
+              <td class="right num">{{ line.debit | currency: line.currency }}</td>
+              <td class="right num">{{ line.credit | currency: line.currency }}</td>
+              <td class="right num">{{ line.balance | currency: line.currency }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="muted">Aucune écriture.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

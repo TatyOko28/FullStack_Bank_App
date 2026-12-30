@@ -1,0 +1,33 @@
+<section class="panel">
+  <div class="bankcard" [class.off]="card().status !== 'ACTIVE'">
+    <div><strong>Digital Bank</strong><span>{{ card().type | label }}</span></div>
+    <span class="n">{{ card().maskedNumber }}</span>
+    <div><span>{{ card().holderName }}</span><span class="num">{{ card().expiry }}</span></div>
+  </div>
+  <p><app-tag [value]="card().status" /> Plafond {{ card().dailyLimit | currency: currency() }} par jour</p>
+  @if (card().status !== 'BLOCKED') {
+    <div class="actions">
+      @if (card().status === 'ACTIVE') {
+        <button type="button" class="sm" [disabled]="submission.pending()" (click)="change('freeze', 'Carte suspendue')">Suspendre</button>
+      } @else {
+        <button type="button" class="sm" [disabled]="submission.pending()" (click)="change('unfreeze', 'Carte réactivée')">Réactiver</button>
+      }
+      <button type="button" class="sm" (click)="changeLimit()">Plafond</button>
+      <button type="button" class="sm danger" (click)="block()">Opposition</button>
+    </div>
+  }
+  @if (card().status === 'ACTIVE') {
+    <details class="spaced">
+      <summary>Simuler un paiement</summary>
+      <form [formGroup]="payment" (ngSubmit)="pay()" class="spaced">
+        <div class="row">
+          <app-field label="Commerçant" [control]="payment.controls.merchant"><input formControlName="merchant"></app-field>
+          <app-field label="Montant" [control]="payment.controls.amount">
+            <input type="number" formControlName="amount" min="0.01" step="0.01" inputmode="decimal">
+          </app-field>
+        </div>
+        <button type="submit" class="primary" [disabled]="submission.pending()">Payer</button>
+      </form>
+    </details>
+  }
+</section>

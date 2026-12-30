@@ -1,0 +1,38 @@
+<h1>Contrôle de fraude</h1>
+<app-status-filter [(value)]="list.status" [options]="filters" />
+<app-resource-state [resource]="list.resource" />
+@if (list.resource.hasValue()) {
+  <section class="panel">
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Virement</th><th scope="col">Signaux</th><th scope="col" class="right">Montant</th><th scope="col" class="right">Score</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          @for (c of list.resource.value().content; track c.id) {
+            <tr>
+              <td>
+                {{ c.transaction.description }}
+                <div class="small mono muted">{{ c.transaction.sourceIban | iban }} → {{ c.transaction.destinationIban | iban }}</div>
+                <div class="small muted">{{ c.createdAt | date: 'dd/MM/yyyy HH:mm' }}</div>
+              </td>
+              <td>{{ c.reasons }}</td>
+              <td class="right num">{{ c.transaction.amount | currency: c.transaction.currency }}</td>
+              <td class="right num">{{ c.score }}</td>
+              <td><app-tag [value]="c.status" /></td>
+              <td>
+                @if (c.status === 'OPEN') {
+                  <div class="actions">
+                    <button type="button" class="sm primary" [disabled]="submission.pending()" (click)="decide(c, 'approve')">Autoriser</button>
+                    <button type="button" class="sm danger" [disabled]="submission.pending()" (click)="decide(c, 'reject')">Refuser</button>
+                  </div>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="muted">Aucune alerte dans cette catégorie.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pager [(page)]="list.page" [totalPages]="list.resource.value().totalPages" />
+  </section>
+}

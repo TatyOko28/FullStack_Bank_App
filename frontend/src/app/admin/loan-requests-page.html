@@ -1,0 +1,34 @@
+<h1>Demandes de prêt</h1>
+<app-status-filter [(value)]="list.status" [options]="filters" />
+<app-resource-state [resource]="list.resource" />
+@if (list.resource.hasValue()) {
+  <section class="panel">
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Demande</th><th scope="col">Projet</th><th scope="col" class="right">Montant</th><th scope="col" class="right">Mensualité</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          @for (l of list.resource.value().content; track l.id) {
+            <tr>
+              <td><span class="mono">{{ l.reference }}</span><div class="small muted">{{ l.createdAt | date: 'dd/MM/yyyy HH:mm' }}</div></td>
+              <td>{{ l.purpose }}<div class="small muted">{{ l.product | label }} · {{ l.termMonths }} mois à {{ l.annualRate | number: '1.0-3' }} %</div></td>
+              <td class="right num">{{ l.principal | currency: l.currency }}</td>
+              <td class="right num">{{ l.monthlyPayment | currency: l.currency }}</td>
+              <td><app-tag [value]="l.status" /></td>
+              <td>
+                @if (l.status === 'PENDING') {
+                  <div class="actions">
+                    <button type="button" class="sm primary" [disabled]="submission.pending()" (click)="approve(l)">Accorder</button>
+                    <button type="button" class="sm danger" [disabled]="submission.pending()" (click)="reject(l)">Refuser</button>
+                  </div>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="muted">Aucune demande dans cette catégorie.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pager [(page)]="list.page" [totalPages]="list.resource.value().totalPages" />
+  </section>
+}
